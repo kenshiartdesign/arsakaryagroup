@@ -11,10 +11,16 @@ self.addEventListener('install', (event) => {
 
 // Fetch: SELALU cek internet dulu! (Network First Strategy)
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  
+  // ⚡ BYPASS: Jangan intercept folder /admin/ — biarkan admin app handle sendiri
+  if (url.pathname.startsWith('/arsakaryagroup/admin/')) {
+    return; // Keluar, biarkan browser request langsung ke network
+  }
+  
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // Jika dapat dari internet, update cache di background
         if (response.status === 200) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -24,7 +30,6 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        // Jika tidak ada internet (offline), baru ambil dari cache
         return caches.match(event.request);
       })
   );
