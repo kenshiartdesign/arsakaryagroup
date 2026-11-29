@@ -8,14 +8,19 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith('/arsakaryagroup/admin/')) return;
+  // Hanya handle request dari folder admin sendiri
+  if (url.origin !== self.location.origin || !url.pathname.startsWith('/arsakaryagroup/admin/')) {
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((response) => {
