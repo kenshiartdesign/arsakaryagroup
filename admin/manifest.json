@@ -8,18 +8,20 @@
   "orientation": "portrait",
   "background_color": "#050806",
   "theme_color": "#f59e0b",
+  "categories": ["business", "productivity"],
+  "lang": "id-ID",
   "icons": [
-  {
-    "src": "./logo-AKI.png",
-    "sizes": "512x512",
-    "type": "image/png",
-    "purpose": "any maskable"
-  },
-  {
-    "src": "./logo-AKI.png",
-    "sizes": "192x192",
-    "type": "image/png",
-    "purpose": "any maskable"
-  }
-]
+    {
+      "src": "/arsakaryagroup/logo-AKI.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/arsakaryagroup/logo-AKI.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
