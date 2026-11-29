@@ -13,13 +13,13 @@
       "src": "/arsakaryagroup/icon-192-admin.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/arsakaryagroup/icon-512-admin.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
