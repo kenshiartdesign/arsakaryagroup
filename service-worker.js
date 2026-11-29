@@ -1,6 +1,5 @@
 const CACHE_NAME = 'arsa-pwa-network-first';
 
-// Install: Simpan file penting ke cache
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -9,13 +8,12 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Fetch: SELALU cek internet dulu! (Network First Strategy)
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   
   // ⚡ BYPASS: Jangan intercept folder /admin/ — biarkan admin app handle sendiri
   if (url.pathname.startsWith('/arsakaryagroup/admin/')) {
-    return; // Keluar, biarkan browser request langsung ke network
+    return;
   }
   
   event.respondWith(
@@ -35,7 +33,6 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Activate: Hapus cache lama jika ada
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
