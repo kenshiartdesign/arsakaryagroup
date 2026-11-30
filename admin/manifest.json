@@ -8,8 +8,26 @@
   "orientation": "portrait",
   "background_color": "#050806",
   "theme_color": "#f59e0b",
+  "categories": ["business", "productivity"],
+  "lang": "id-ID",
   "icons": [
-    { "src": "/arsakaryagroup/icon-192-admin.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/arsakaryagroup/icon-512-admin.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/arsakaryagroup/admin/icon-192-admin.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/arsakaryagroup/admin/icon-512-admin.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/arsakaryagroup/admin/icon-512-admin.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
