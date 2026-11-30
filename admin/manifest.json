@@ -6,7 +6,7 @@
   "scope": "/arsakaryagroup/admin/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050806",
+  "background_color": "#0a0f0d",
   "theme_color": "#f59e0b",
   "categories": ["business", "productivity"],
   "lang": "id-ID",
@@ -21,13 +21,7 @@
       "src": "/arsakaryagroup/admin/icon-512-admin.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/arsakaryagroup/admin/icon-512-admin.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
