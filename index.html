@@ -195,7 +195,20 @@ textarea[readonly] {
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
-    
+    /* ===== ANIMASI LONCENG BERGETAR ===== */
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(14deg); }
+      20% { transform: rotate(-12deg); }
+      30% { transform: rotate(10deg); }
+      40% { transform: rotate(-8deg); }
+      50% { transform: rotate(4deg); }
+      60% { transform: rotate(0); }
+    }
+    .bell-alert {
+      animation: bellRing 1.5s ease-in-out infinite;
+      transform-origin: top center;
+    }
     /* ===== DARK MODE OVERRIDES ===== */
     .dark body { background-color: #0f172a; color: #f1f5f9; }
     .dark .bg-white { background-color: #1e293b !important; color: #f1f5f9; }
@@ -413,11 +426,13 @@ header .fa-spinner {
         <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white/80 flex items-center justify-center active:scale-90 transition" title="Toggle Dark Mode">
           <i id="darkModeIcon" class="fa-solid fa-moon text-sm"></i>
         </button>
-        <!-- Tombol Pengumuman - tambahkan di header, sebelah tombol dark mode -->
-        <button onclick="showPengumumanModal()" class="relative w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-700 text-white flex items-center justify-center hover:bg-slate-700 dark:hover:bg-slate-600 transition">
-          <i class="fa-solid fa-bell text-sm"></i>
-         <span id="pengumumanBadge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white dark:border-slate-800">0</span>
-        </button>
+        <!-- Tombol Lonceng Pengumuman -->
+<button id="btnLoncengPengumuman" onclick="showPengumumanModal()"
+  class="relative w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white/80 flex items-center justify-center active:scale-90 transition" title="Pengumuman">
+  <i class="fa-solid fa-bell text-sm"></i>
+  <span id="pengumumanBadge"
+    class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-slate-800">0</span>
+</button>
         <button onclick="doLogout()" class="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white/80 flex items-center justify-center active:scale-90 transition">
           <i class="fa-solid fa-right-from-bracket text-sm"></i>
         </button>
