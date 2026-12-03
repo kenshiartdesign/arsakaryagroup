@@ -1367,20 +1367,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<!-- ===== FLOATING BUTTON PENGUMUMAN (di atas bottom nav, kanan-bawah) ===== -->
-<button id="btnPengumumanFloat" onclick="showPengumumanModal()"
-  class="fixed bottom-[84px] right-4 z-[900] h-12 px-4 rounded-full
-         bg-gradient-to-r from-amber-400 to-amber-600 text-slate-900
-         font-bold text-xs shadow-lg shadow-amber-500/30
-         flex items-center gap-2 active:scale-95 transition">
-  <i class="fa-solid fa-bullhorn"></i>
-  <span>Pengumuman</span>
-  <span id="pengumumanBadge"
-    class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 text-white
-           text-[10px] font-bold rounded-full items-center justify-center
-           border-2 border-white dark:border-slate-800">0</span>
-</button>
-
 <!-- ===== MODAL PENGUMUMAN USER (centered & proporsional) ===== -->
 <div id="modalPengumuman" class="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
   <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md max-h-[80vh]
