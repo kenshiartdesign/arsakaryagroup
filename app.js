@@ -20,91 +20,49 @@ let pollingPengumuman = null;
 let pollingInterval = 60000; // 60 detik
 let audioContext = null; // Lazy init (butuh user gesture)
 
-// ===== HELPER 1: BUNYI NOTIFIKASI (Web Audio API) =====
-// Tidak perlu file MP3 eksternal, generate tone langsung di browser
-// ===== BUNYI NOTIFIKASI NOKIA CLASSIC =====
-// Melodi ikonik: E5, D5, F#4, G#4 (diulang 2x) + ending
-function bunyiNotifikasi() {
+function unlockAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    
-    if (!audioContext) {
-      audioContext = new AudioCtx();
-    }
-    
-    if (audioContext.state === 'suspended') {
-      audioContext.resume();
-    }
-    
+    if (!audioContext) audioContext = new AudioCtx();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(()=>{});
+  } catch(e){}
+}
+// Setiap user menyentuh layar = "bangunkan" audio (fix suspended)
+document.addEventListener('click', unlockAudio, { passive: true });
+document.addEventListener('touchstart', unlockAudio, { passive: true });
+document.addEventListener('keydown', unlockAudio);
+
+function bunyiNotifikasi() {
+  unlockAudio(); // ⬅️ PASTIKAN context aktif sebelum bunyi
+  try {
+    if (!audioContext) return;
     const now = audioContext.currentTime;
-    const duration = 0.15; // Durasi per nada (detik)
-    const gap = 0.05; // Jeda antar nada
-    const volume = 0.3; // Volume (0-1)
-    
-    // Frekuensi nada Nokia Classic
-    const E5 = 659.25;
-    const D5 = 587.33;
-    const Fsharp4 = 369.99;
-    const Gsharp4 = 415.30;
-    const Csharp5 = 554.37;
-    const B4 = 493.88;
-    const Fsharp5 = 739.99;
-    const E5_low = 329.63;
-    
-    // Pola melodi Nokia (2x pengulangan + ending)
-    const melody = [
-      { freq: E5, time: 0 },
-      { freq: D5, time: duration + gap },
-      { freq: Fsharp4, time: (duration + gap) * 2 },
-      { freq: Gsharp4, time: (duration + gap) * 3 },
-      
-      { freq: Csharp5, time: (duration + gap) * 4 },
-      { freq: B4, time: (duration + gap) * 5 },
-      { freq: D5, time: (duration + gap) * 6 },
-      { freq: E5, time: (duration + gap) * 7 },
-      
-      { freq: E5, time: (duration + gap) * 8 },
-      { freq: D5, time: (duration + gap) * 9 },
-      { freq: Fsharp4, time: (duration + gap) * 10 },
-      { freq: Gsharp4, time: (duration + gap) * 11 },
-      
-      { freq: D5, time: (duration + gap) * 12 },
-      { freq: E5, time: (duration + gap) * 13 },
-      { freq: B4, time: (duration + gap) * 14 },
-      { freq: E5_low, time: (duration + gap) * 15 }
+    const dur = 0.15, gap = 0.05, vol = 0.3;
+    const E5=659.25, D5=587.33, Fs4=369.99, Gs4=415.30, Cs5=554.37, B4=493.88, E5lo=329.63;
+    const melody=[
+      {f:E5,t:0},{f:D5,t:dur+gap},{f:Fs4,t:(dur+gap)*2},{f:Gs4,t:(dur+gap)*3},
+      {f:Cs5,t:(dur+gap)*4},{f:B4,t:(dur+gap)*5},{f:D5,t:(dur+gap)*6},{f:E5,t:(dur+gap)*7},
+      {f:E5,t:(dur+gap)*8},{f:D5,t:(dur+gap)*9},{f:Fs4,t:(dur+gap)*10},{f:Gs4,t:(dur+gap)*11},
+      {f:D5,t:(dur+gap)*12},{f:E5,t:(dur+gap)*13},{f:B4,t:(dur+gap)*14},{f:E5lo,t:(dur+gap)*15}
     ];
-    
-    const masterGain = audioContext.createGain();
-    masterGain.gain.value = volume;
-    masterGain.connect(audioContext.destination);
-    
-    melody.forEach(note => {
+    const master = audioContext.createGain();
+    master.gain.value = vol;
+    master.connect(audioContext.destination);
+    melody.forEach(n => {
       const osc = audioContext.createOscillator();
-      const noteGain = audioContext.createGain();
-      
-      osc.type = 'square'; // Square wave = suara khas Nokia
-      osc.frequency.value = note.freq;
-      
-      osc.connect(noteGain);
-      noteGain.connect(masterGain);
-      
-      const startTime = now + note.time;
-      const endTime = startTime + duration;
-      
-      // Envelope: attack cepat, sustain, release
-      noteGain.gain.setValueAtTime(0, startTime);
-      noteGain.gain.linearRampToValueAtTime(1, startTime + 0.01);
-      noteGain.gain.setValueAtTime(1, endTime - 0.02);
-      noteGain.gain.linearRampToValueAtTime(0, endTime);
-      
-      osc.start(startTime);
-      osc.stop(endTime);
+      const g = audioContext.createGain();
+      osc.type = 'square';
+      osc.frequency.value = n.f;
+      osc.connect(g); g.connect(master);
+      const s = now + n.t, e = s + dur;
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(1, s + 0.01);
+      g.gain.setValueAtTime(1, e - 0.02);
+      g.gain.linearRampToValueAtTime(0, e);
+      osc.start(s); osc.stop(e);
     });
-    
-  } catch(e) {
-    console.error('Audio notifikasi Nokia error:', e);
-  }
+  } catch(e) { console.error('Audio error:', e); }
 }
 
 // ===== HELPER 2: NOTIFIKASI DI TRAY HP (Web Notification API) =====
@@ -175,68 +133,63 @@ async function mintaIzinNotifikasi() {
   return false;
 }
 
-// ===== HELPER 4: CEK PENGUMUMAN BARU =====
+// State "sudah pernah bunyi" disimpan permanen di HP user
+function getSuaraIds() {
+  try { return JSON.parse(localStorage.getItem('sbu_peng_suara') || '[]'); }
+  catch(e) { return []; }
+}
+function setSuaraIds(ids) {
+  localStorage.setItem('sbu_peng_suara', JSON.stringify(ids.slice(-150)));
+}
+
 async function cekPengumumanBaru() {
   if (!currentUser) return;
-  
   try {
-    const res = await fetch(CONFIG.GAS_URL + '?action=getPengumumanUser&username=' + 
-      encodeURIComponent(currentUser.username) + 
-      '&userRole=' + encodeURIComponent(currentUser.role || '') + 
+    const res = await fetch(CONFIG.GAS_URL + '?action=getPengumumanUser&username=' +
+      encodeURIComponent(currentUser.username) +
+      '&userRole=' + encodeURIComponent(currentUser.role || '') +
       '&userLokasi=' + encodeURIComponent(currentUser.lokasi_default || '') +
       '&t=' + Date.now());
     const result = await res.json();
-    
-    if (result.status === 'success') {
-      const pengumumanBaru = result.data || [];
-      
-      // Cek pertama kali: simpan daftar, jangan bunyi
-      if (pengumumanTerakhir.length === 0) {
-        pengumumanTerakhir = pengumumanBaru.map(p => p.id);
-        updatePengumumanBadge();
-        return;
-      }
-      
-      // Bandingkan: cari ID yang belum ada di daftar lama
-      const idsLama = new Set(pengumumanTerakhir);
-      const adaBaru = pengumumanBaru.some(p => !idsLama.has(p.id));
-      
-      if (adaBaru) {
-        // 🔔 BUNYI NOTIFIKASI!
-        bunyiNotifikasi();
-        
-        // 📱 NOTIFIKASI DI TRAY HP!
-        const belumDibaca = pengumumanBaru.filter(p => !pengumumanDibaca.includes(p.id));
-        const jumlah = belumDibaca.length;
-        tampilkanNotifikasiHP(
-          '📢 Pengumuman Baru', 
-          'Ada ' + jumlah + ' pengumuman baru dari ARSA KARYA GROUP'
-        );
-        
-        // 💬 Toast di app
-        showToast('📢 Ada ' + jumlah + ' pengumuman baru! Ketuk lonceng untuk membaca.', 'warning');
-        
-        // Update badge & daftar
-        pengumumanUser = pengumumanBaru;
-        pengumumanTerakhir = pengumumanBaru.map(p => p.id);
-        updatePengumumanBadge();
-      }
+    if (result.status !== 'success') return;
+
+    const list = result.data || [];
+    pengumumanUser = list;
+    updatePengumumanBadge();
+
+    // Inisialisasi pertama: serap semua pengumuman lama TANPA bunyi
+    if (!localStorage.getItem('sbu_peng_suara_init')) {
+      localStorage.setItem('sbu_peng_suara_init', '1');
+      setSuaraIds(list.map(p => p.id));
+      return;
     }
-  } catch (e) {
-    console.error('Error cek pengumuman baru:', e);
-  }
+
+    // Cari pengumuman yang BELUM PERNAH memicu bunyi (tahan reload!)
+    const pernah = getSuaraIds();
+    const baru = list.filter(p => !pernah.includes(p.id));
+    if (baru.length === 0) return;
+
+    baru.forEach(p => pernah.push(p.id));
+    setSuaraIds(pernah);
+
+    // 🔊 BUNYI + 📱 NOTIFIKASI TRAY
+    bunyiNotifikasi();
+    tampilkanNotifikasiHP('📢 Pengumuman Baru',
+      baru[0].judul + (baru.length > 1 ? ' (+' + (baru.length - 1) + ' lainnya)' : ''));
+    showToast('📢 Ada ' + baru.length + ' pengumuman baru! Ketuk lonceng.', 'warning');
+  } catch(e) { console.error('cekPengumumanBaru error:', e); }
 }
 
 // ===== HELPER 5: START/STOP POLLING =====
 function mulaiPollingPengumuman() {
   if (pollingPengumuman) clearInterval(pollingPengumuman);
-  
-  // Cek pertama setelah 5 detik
-  setTimeout(cekPengumumanBaru, 5000);
-  
-  // Lalu cek setiap interval
+  setTimeout(cekPengumumanBaru, 3000);
   pollingPengumuman = setInterval(cekPengumumanBaru, pollingInterval);
-  console.log('🔔 Polling pengumuman aktif setiap ' + (pollingInterval/1000) + ' detik');
+
+  // ⬅️ Saat user kembali ke tab app, LANGSUNG cek (tidak tunggu 60 detik)
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && currentUser) cekPengumumanBaru();
+  });
 }
 
 function hentikanPollingPengumuman() {
