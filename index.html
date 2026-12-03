@@ -1367,19 +1367,44 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<!-- MODAL PENGUMUMAN USER -->
-<div id="modalPengumuman" class="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto shadow-2xl">
-    <!-- Header -->
-    <div class="sticky top-0 bg-gradient-to-r from-amber-400 to-amber-600 text-white p-4 flex items-center justify-between rounded-t-2xl z-10">
+<!-- ===== FLOATING BUTTON PENGUMUMAN (di atas bottom nav, kanan-bawah) ===== -->
+<button id="btnPengumumanFloat" onclick="showPengumumanModal()"
+  class="fixed bottom-[84px] right-4 z-[900] h-12 px-4 rounded-full
+         bg-gradient-to-r from-amber-400 to-amber-600 text-slate-900
+         font-bold text-xs shadow-lg shadow-amber-500/30
+         flex items-center gap-2 active:scale-95 transition">
+  <i class="fa-solid fa-bullhorn"></i>
+  <span>Pengumuman</span>
+  <span id="pengumumanBadge"
+    class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 text-white
+           text-[10px] font-bold rounded-full items-center justify-center
+           border-2 border-white dark:border-slate-800">0</span>
+</button>
+
+<!-- ===== MODAL PENGUMUMAN USER (centered & proporsional) ===== -->
+<div id="modalPengumuman" class="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md max-h-[80vh]
+              flex flex-col shadow-2xl overflow-hidden animate-fade-in">
+    <!-- Header: tidak ikut ter-scroll -->
+    <div class="shrink-0 bg-gradient-to-r from-amber-400 to-amber-600 text-white px-4 py-3
+                flex items-center justify-between">
       <h3 class="font-bold text-sm flex items-center gap-2">
-        <i class="fa-solid fa-bullhorn"></i>
-        Pengumuman
+        <i class="fa-solid fa-bullhorn"></i> Pengumuman
       </h3>
-      <button onclick="closePengumumanModal()" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+      <button onclick="closePengumumanModal()"
+        class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30
+               flex items-center justify-center transition">
         <i class="fa-solid fa-xmark"></i>
       </button>
+    </div>  
+    <!-- Body: hanya bagian ini yang scroll -->
+    <div class="p-4 space-y-3 overflow-y-auto" id="listPengumumanUser">
+      <div class="text-center py-8 text-slate-400 text-xs">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat...
+      </div>
     </div>
+  </div>
+</div>
 
 <!-- MODAL PENGAJUAN KOREKSI ABSEN -->
 <div id="modalKoreksiAbsen" class="hidden fixed inset-0 z-[99999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
