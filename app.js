@@ -14,6 +14,238 @@ let ijinData = { foto: '' };
 let videoStream = null;
 let notificationCount = 0;
 
+// ===== NOTIFIKASI BUNYI + TRAY HP =====
+let pengumumanTerakhir = [];
+let pollingPengumuman = null;
+let pollingInterval = 60000; // 60 detik
+let audioContext = null; // Lazy init (butuh user gesture)
+
+// ===== HELPER 1: BUNYI NOTIFIKASI (Web Audio API) =====
+// Tidak perlu file MP3 eksternal, generate tone langsung di browser
+// ===== BUNYI NOTIFIKASI NOKIA CLASSIC =====
+// Melodi ikonik: E5, D5, F#4, G#4 (diulang 2x) + ending
+function bunyiNotifikasi() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    
+    if (!audioContext) {
+      audioContext = new AudioCtx();
+    }
+    
+    if (audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+    
+    const now = audioContext.currentTime;
+    const duration = 0.15; // Durasi per nada (detik)
+    const gap = 0.05; // Jeda antar nada
+    const volume = 0.3; // Volume (0-1)
+    
+    // Frekuensi nada Nokia Classic
+    const E5 = 659.25;
+    const D5 = 587.33;
+    const Fsharp4 = 369.99;
+    const Gsharp4 = 415.30;
+    const Csharp5 = 554.37;
+    const B4 = 493.88;
+    const Fsharp5 = 739.99;
+    const E5_low = 329.63;
+    
+    // Pola melodi Nokia (2x pengulangan + ending)
+    const melody = [
+      { freq: E5, time: 0 },
+      { freq: D5, time: duration + gap },
+      { freq: Fsharp4, time: (duration + gap) * 2 },
+      { freq: Gsharp4, time: (duration + gap) * 3 },
+      
+      { freq: Csharp5, time: (duration + gap) * 4 },
+      { freq: B4, time: (duration + gap) * 5 },
+      { freq: D5, time: (duration + gap) * 6 },
+      { freq: E5, time: (duration + gap) * 7 },
+      
+      { freq: E5, time: (duration + gap) * 8 },
+      { freq: D5, time: (duration + gap) * 9 },
+      { freq: Fsharp4, time: (duration + gap) * 10 },
+      { freq: Gsharp4, time: (duration + gap) * 11 },
+      
+      { freq: D5, time: (duration + gap) * 12 },
+      { freq: E5, time: (duration + gap) * 13 },
+      { freq: B4, time: (duration + gap) * 14 },
+      { freq: E5_low, time: (duration + gap) * 15 }
+    ];
+    
+    const masterGain = audioContext.createGain();
+    masterGain.gain.value = volume;
+    masterGain.connect(audioContext.destination);
+    
+    melody.forEach(note => {
+      const osc = audioContext.createOscillator();
+      const noteGain = audioContext.createGain();
+      
+      osc.type = 'square'; // Square wave = suara khas Nokia
+      osc.frequency.value = note.freq;
+      
+      osc.connect(noteGain);
+      noteGain.connect(masterGain);
+      
+      const startTime = now + note.time;
+      const endTime = startTime + duration;
+      
+      // Envelope: attack cepat, sustain, release
+      noteGain.gain.setValueAtTime(0, startTime);
+      noteGain.gain.linearRampToValueAtTime(1, startTime + 0.01);
+      noteGain.gain.setValueAtTime(1, endTime - 0.02);
+      noteGain.gain.linearRampToValueAtTime(0, endTime);
+      
+      osc.start(startTime);
+      osc.stop(endTime);
+    });
+    
+  } catch(e) {
+    console.error('Audio notifikasi Nokia error:', e);
+  }
+}
+
+// ===== HELPER 2: NOTIFIKASI DI TRAY HP (Web Notification API) =====
+function tampilkanNotifikasiHP(judul, body) {
+  // Coba Web Notification API
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const notif = new Notification(judul, {
+        body: body,
+        icon: 'https://lh3.googleusercontent.com/d/1PfAOVH8gTd2QK4ayJy9yhF21EFIQ__JJ',
+        badge: 'https://lh3.googleusercontent.com/d/1PfAOVH8gTd2QK4ayJy9yhF21EFIQ__JJ',
+        tag: 'pengumuman-arsa', // Mencegah spam (1 tag = 1 notifikasi)
+        vibrate: [100, 50, 100], // Tetap getar di HP native
+        requireInteraction: false,
+        silent: false
+      });
+      
+      // Klik notifikasi → buka app + modal pengumuman
+      notif.onclick = function() {
+        window.focus();
+        if (typeof showPengumumanModal === 'function') {
+          showPengumumanModal();
+        }
+        notif.close();
+      };
+      
+      // Auto close setelah 10 detik
+      setTimeout(() => notif.close(), 10000);
+      
+    } catch(e) {
+      console.error('Notification error:', e);
+    }
+  }
+}
+
+// ===== HELPER 3: MINTA IZIN NOTIFIKASI =====
+async function mintaIzinNotifikasi() {
+  if (!('Notification' in window)) {
+    console.log('🔕 Browser tidak support Web Notification');
+    return false;
+  }
+  
+  // Sudah diizinkan
+  if (Notification.permission === 'granted') {
+    console.log('✅ Izin notifikasi sudah diberikan');
+    return true;
+  }
+  
+  // Sudah ditolak
+  if (Notification.permission === 'denied') {
+    console.log('❌ User menolak izin notifikasi');
+    return false;
+  }
+  
+  // Minta izin
+  try {
+    const result = await Notification.requestPermission();
+    if (result === 'granted') {
+      console.log('✅ Izin notifikasi diberikan user');
+      // Tes bunyi + notifikasi sekali
+      bunyiNotifikasi();
+      tampilkanNotifikasiHP('ARSA KARYA GROUP', 'Notifikasi berhasil diaktifkan! 🔔');
+      return true;
+    }
+  } catch(e) {
+    console.error('Error minta izin:', e);
+  }
+  return false;
+}
+
+// ===== HELPER 4: CEK PENGUMUMAN BARU =====
+async function cekPengumumanBaru() {
+  if (!currentUser) return;
+  
+  try {
+    const res = await fetch(CONFIG.GAS_URL + '?action=getPengumumanUser&username=' + 
+      encodeURIComponent(currentUser.username) + 
+      '&userRole=' + encodeURIComponent(currentUser.role || '') + 
+      '&userLokasi=' + encodeURIComponent(currentUser.lokasi_default || '') +
+      '&t=' + Date.now());
+    const result = await res.json();
+    
+    if (result.status === 'success') {
+      const pengumumanBaru = result.data || [];
+      
+      // Cek pertama kali: simpan daftar, jangan bunyi
+      if (pengumumanTerakhir.length === 0) {
+        pengumumanTerakhir = pengumumanBaru.map(p => p.id);
+        updatePengumumanBadge();
+        return;
+      }
+      
+      // Bandingkan: cari ID yang belum ada di daftar lama
+      const idsLama = new Set(pengumumanTerakhir);
+      const adaBaru = pengumumanBaru.some(p => !idsLama.has(p.id));
+      
+      if (adaBaru) {
+        // 🔔 BUNYI NOTIFIKASI!
+        bunyiNotifikasi();
+        
+        // 📱 NOTIFIKASI DI TRAY HP!
+        const belumDibaca = pengumumanBaru.filter(p => !pengumumanDibaca.includes(p.id));
+        const jumlah = belumDibaca.length;
+        tampilkanNotifikasiHP(
+          '📢 Pengumuman Baru', 
+          'Ada ' + jumlah + ' pengumuman baru dari ARSA KARYA GROUP'
+        );
+        
+        // 💬 Toast di app
+        showToast('📢 Ada ' + jumlah + ' pengumuman baru! Ketuk lonceng untuk membaca.', 'warning');
+        
+        // Update badge & daftar
+        pengumumanUser = pengumumanBaru;
+        pengumumanTerakhir = pengumumanBaru.map(p => p.id);
+        updatePengumumanBadge();
+      }
+    }
+  } catch (e) {
+    console.error('Error cek pengumuman baru:', e);
+  }
+}
+
+// ===== HELPER 5: START/STOP POLLING =====
+function mulaiPollingPengumuman() {
+  if (pollingPengumuman) clearInterval(pollingPengumuman);
+  
+  // Cek pertama setelah 5 detik
+  setTimeout(cekPengumumanBaru, 5000);
+  
+  // Lalu cek setiap interval
+  pollingPengumuman = setInterval(cekPengumumanBaru, pollingInterval);
+  console.log('🔔 Polling pengumuman aktif setiap ' + (pollingInterval/1000) + ' detik');
+}
+
+function hentikanPollingPengumuman() {
+  if (pollingPengumuman) {
+    clearInterval(pollingPengumuman);
+    pollingPengumuman = null;
+  }
+}
+
 // ===== TOAST NOTIFICATION =====
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
@@ -570,13 +802,19 @@ async function showMainScreen() {
   initPullToRefresh();
   
   // Load data di background
-  loadSlipGaji();
-  loadPengajuanUser();
-  loadStatistikProfil();
-  loadPengumumanUser();
-  
-  // Load notifikasi setelah 2 detik
-  setTimeout(() => checkNotifications(), 2000);
+loadSlipGaji();
+loadPengajuanUser();
+loadStatistikProfil();
+loadPengumumanUser();
+
+// Load notifikasi setelah 2 detik
+setTimeout(() => checkNotifications(), 2000);
+
+// 🔔 MINTA IZIN NOTIFIKASI HP (setelah user interact dengan app)
+setTimeout(() => mintaIzinNotifikasi(), 3000);
+
+// 🔔 MULAI AUTO-CEK PENGUMUMAN + BUNYI
+mulaiPollingPengumuman();
 }
 
 async function checkAbsenStatus() {
@@ -2380,6 +2618,10 @@ function kembaliKePilihLokasi() {
 }
 
 function doLogout() {
+  // ⛔ Hentikan polling pengumuman
+  hentikanPollingPengumuman();
+  pengumumanTerakhir = [];
+  
   showCustomConfirm(
     'Keluar Aplikasi',
     'Yakin ingin keluar dari aplikasi?',
