@@ -2788,16 +2788,18 @@ async function loadPengumumanUser() {
 }
 
 function updatePengumumanBadge() {
-  // Hitung pengumuman yang belum dibaca
   const belumDibaca = pengumumanUser.filter(p => !pengumumanDibaca.includes(p.id));
   const badge = document.getElementById('pengumumanBadge');
-  
+  const btn = document.getElementById('btnLoncengPengumuman');
+
   if (badge) {
     if (belumDibaca.length > 0) {
       badge.innerText = belumDibaca.length > 99 ? '99+' : belumDibaca.length;
       badge.classList.remove('hidden');
+      if (btn) btn.classList.add('bell-alert');    // 🔔 lonceng bergetar
     } else {
       badge.classList.add('hidden');
+      if (btn) btn.classList.remove('bell-alert'); // 🔕 berhenti getar
     }
   }
 }
